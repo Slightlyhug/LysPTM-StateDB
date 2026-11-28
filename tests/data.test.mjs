@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {number,matchesResponse,sourceTokens,toTSV,bucket} from '../docs/assets/data.js';
+assert.equal(number(''),null);assert.equal(number('nan'),null);assert.equal(number('0'),0);
+assert.deepEqual(sourceTokens('LysPTM-StateDB|dbPTM|PLMD'),['LysPTM-StateDB','dbPTM','PLMD']);
+const columns=['canonical_log2fc','q_value','high_confidence'];
+assert(matchesResponse(['-1.5','0','True'],columns,{effect:'1',qvalue:'0.05',hc:'1'}));
+assert(!matchesResponse(['-1.5','','True'],columns,{qvalue:'0.05'}));
+assert(!matchesResponse(['nan','0.01','True'],columns,{effect:'0'}));
+assert(!matchesResponse(['1.5','-0.1','True'],columns,{qvalue:'0.05'}));
+assert.equal(toTSV(['value'],[['a\tb'],['a"b']]),'value\n"a\tb"\n"a""b"\n');
+assert.equal(bucket('P04637'),'01');
+console.log('PASS: numeric missing/zero cases, confidence flags, source tokens, TSV quoting and cross-language shard identity.');

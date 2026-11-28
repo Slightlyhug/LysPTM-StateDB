@@ -1,0 +1,11 @@
+{
+  "name": "lysptm-statedb-web",
+  "private": true,
+  "scripts": {
+    "test": "node tests/data.test.mjs && node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
+  },
+  "type": "module"
+}
