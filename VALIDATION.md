@@ -2,6 +2,8 @@
 
 Validated locally on 28 November 2026. Input files match Zenodo V1.0, DOI https://doi.org/10.5281/zenodo.24533479 .
 
+The full browser suite also passed against the deployed public site, https://slightlyhug.github.io/LysPTM-StateDB/, on 28 November 2026. It covered the same desktop/mobile searches, source dialogs, numeric filters, complete TSV exports, copied URLs, empty results, and simulated failure/retry behavior. GitHub Pages reported a successful build of website commit `a98f6c50b82ae661a31a7f00cb2987a7ec0bab42`; the public HTML and data manifest were independently retrieved over HTTPS. The public manifest matches the checked source counts and lists the four independently indexed source database names.
+
 | Check | Result |
 |---|---|
 | StateDB source identity | 65,335,427 bytes; MD5 `25793225e8d29864ded4b32052d40560` |
