@@ -21,6 +21,6 @@ Validated locally on 28 November 2026. Input files match Zenodo V1.0, DOI https:
 
 The response filter/export check opened PXD026010 / HDAC6_H651A_vs_WT and applied `abs(log2FC) >= 1` and source `q <= 0.05`; all 97 exported rows passed both criteria. Export contains every matching row and every original field, rather than only the visible 25-row page.
 
-Run `python scripts/validate_data.py --source-dir /path/to/tsvs` for full deployed-data validation. Serve `docs/` locally, install development dependencies with `npm install`, then run `npm test` for browser checks (install Chromium with `npx playwright install chromium`). `BASE_URL` can target the deployed GitHub Pages site. Tests save visual checks under `/tmp/lysptm-*.png`.
+Run `python scripts/validate_data.py --source-dir /path/to/tsvs` for full deployed-data validation. Serve `docs/` locally, install development dependencies with `npm install`, then run `npm test` for browser checks (install Chromium with `npx playwright install chromium`). `BASE_URL` can target the deployed GitHub Pages site. Set `SCREENSHOTS=1` to also save visual checks under `/tmp/lysptm-*.png` (screenshot capture requires a working Chromium graphics backend).
 
 These checks establish faithful data presentation and executable queries in the tested environment. They do not independently establish source-study statistical validity, causal PTM relationships, matched biological samples or sequence certification of every source coordinate. Other browsers and network conditions can differ.
