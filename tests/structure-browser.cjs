@@ -1,0 +1,106 @@
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const base = process.env.BASE_URL || 'http://127.0.0.1:8093/';
+const fixture = name => path.join(__dirname, 'fixtures/structure', name);
+
+(async () => {
+  const browser = await chromium.launch({headless:true, args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  try {
+    const context = await browser.newContext({viewport:{width:1440,height:1100}});
+    const errors = [], page = await context.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    const best = {P04637:[{pdb_id:'4buz',chain_id:'P',unp_start:379,unp_end:386,coverage:.02,resolution:1.85,experimental_method:'X-ray diffraction'}]};
+    await context.route('https://www.ebi.ac.uk/pdbe/api/mappings/best_structures/**', route => route.fulfill({json:best}));
+    await context.route('https://www.ebi.ac.uk/pdbe/api/mappings/uniprot/4buz', route => route.fulfill({path:fixture('4buz-mapping.json'), contentType:'application/json', headers:{'access-control-allow-origin':'*'}}));
+    await context.route('https://ftp.ebi.ac.uk/pub/databases/msd/sifts/xml/4buz.xml.gz', route => route.fulfill({path:fixture('4buz.xml.gz'), contentType:'application/gzip', headers:{'access-control-allow-origin':'*'}}));
+    await context.route('https://models.rcsb.org/4buz.bcif', route => route.fulfill({path:fixture('4buz.bcif'), contentType:'application/octet-stream', headers:{'access-control-allow-origin':'*'}}));
+    // A new version must be read from API metadata, never from a hardcoded filename.
+    const metadata = JSON.parse(await fs.readFile(fixture('alphafold.json'), 'utf8')).filter(m=>m.uniprotAccession === 'P04637');
+    metadata[0].latestVersion = 42;
+    metadata[0].pdbUrl = 'https://alphafold.ebi.ac.uk/files/test-dynamic-v42.pdb';
+    await context.route('https://alphafold.ebi.ac.uk/api/prediction/**', route => route.fulfill({json:metadata}));
+    let failAlpha = false;
+    await context.route('https://alphafold.ebi.ac.uk/files/test-dynamic-v42.pdb', route => failAlpha ? route.fulfill({status:503, body:'Unavailable', headers:{'access-control-allow-origin':'*'}}) : route.fulfill({path:fixture('alphafold.pdb'), contentType:'text/plain', headers:{'access-control-allow-origin':'*'}}));
+    await page.goto(base+'#states?protein=P04637&position=382', {waitUntil:'domcontentloaded'});
+    await page.locator('[data-load-structure]').waitFor();
+    assert.equal(await page.locator('script[src*="3Dmol"]').count(), 0, 'Viewer is lazy');
+    assert.equal(await page.locator('[data-site-select]').inputValue(), '382');
+    await page.locator('[data-load-structure]').click();
+    await page.waitForSelector('[data-structure-panel][data-mapping-status="mapped"]', {timeout:45000});
+    assert((await page.locator('[data-structure-info]').innerText()).includes('ALY'));
+    assert((await page.locator('[data-structure-info]').innerText()).includes('P / 382'));
+    assert.equal(await page.locator('[data-structure-panel]').getAttribute('data-mapped-sites'), '2');
+    await page.locator('[data-focus-site]').click();
+    await page.locator('[data-reset-structure]').click();
+    const canvas = page.locator('[data-structure-viewer] canvas').first();
+    await canvas.scrollIntoViewIfNeeded();
+    const png = await canvas.screenshot();
+    const pixels = await page.evaluate(async b64 => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+      const c = document.createElement('canvas'); c.width=img.width; c.height=img.height;
+      const ctx=c.getContext('2d'); ctx.drawImage(img,0,0);
+      const data=ctx.getImageData(0,0,c.width,c.height).data; let count=0;const colors=new Set();
+      for(let i=0;i<data.length;i+=4){if(Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])>25)count++;colors.add(`${data[i]},${data[i+1]},${data[i+2]}`);}
+      return {count, colors:colors.size};
+    }, png.toString('base64'));
+    assert(pixels.count>1000 && pixels.colors>100, JSON.stringify(pixels));
+    await page.locator('[data-structure-panel]').screenshot({path:'/tmp/lysptm-structure-desktop.png'});
+    const download = page.waitForEvent('download'); await page.locator('[data-export-structure]').click();
+    const exported = await download; assert(exported.suggestedFilename().endsWith('-4buz-P.png'));
+    const saved = await fs.readFile(await exported.path()); assert(saved.length>10000);
+    await page.locator('[data-rotate-structure]').check(); await page.waitForTimeout(150); await page.locator('[data-rotate-structure]').uncheck();
+    await page.locator('[data-site-select]').selectOption('386');
+    await page.waitForSelector('[data-mapping-status="unobserved"]');
+    assert((await page.locator('[data-state-records]').innerText()).includes('P04637_K386'));
+    assert.equal(await page.locator('input[name="position"]').inputValue(),'386');
+    assert((await page.locator('[data-structure-info]').innerText()).includes('no observed coordinates'));
+    assert(await page.locator('[data-focus-site]').isDisabled());
+    await page.locator('[data-site-select]').selectOption('120');
+    await page.waitForSelector('[data-mapping-status="outside"]');
+    await page.locator('[data-site-select]').selectOption('382');
+    await page.locator('[data-structure-select]').selectOption('1');
+    await page.waitForSelector('[data-mapping-status="mapped"][data-structure="AF-P04637-F1"]');
+    assert((await page.locator('[data-structure-info]').innerText()).includes('version 42'));
+    assert((await page.locator('[data-structure-info]').innerText()).includes('Local pLDDT'));
+    assert((await page.locator('[data-structure-info]').innerText()).includes('Predicted coordinates mapped'));
+    assert.equal(await page.locator('[data-structure-panel]').getAttribute('data-mapped-sites'),'20');
+    await page.locator('[data-structure-panel]').screenshot({path:'/tmp/lysptm-structure-alphafold.png'});
+    failAlpha = true;
+    await page.locator('[data-load-structure]').click();
+    await page.waitForSelector('[data-mapping-status="error"]');
+    assert((await page.locator('[data-structure-notice]').innerText()).includes('503'));
+    assert((await page.locator('[data-record]').count())>0);
+    await page.locator('[data-structure-select]').selectOption('0');
+    await page.waitForSelector('[data-mapping-status="mapped"]');
+    assert.equal(await page.locator('script[src*="3Dmol"]').count(),1);
+    const mappingChecks = await page.evaluate(async () => {
+      const {parseSifts} = await import('./assets/structure-mapping.js');
+      const gz = await fetch('https://ftp.ebi.ac.uk/pub/databases/msd/sifts/xml/4buz.xml.gz');
+      const xml = await new Response(gz.body.pipeThrough(new DecompressionStream('gzip'))).text();
+      const doc = new DOMParser().parseFromString(xml,'application/xml');
+      const data = await (await fetch('https://www.ebi.ac.uk/pdbe/api/mappings/uniprot/4buz')).json();
+      const segments = data['4buz'].UniProt.P04637.mappings;
+      const m = parseSifts(doc,'P04637','P',segments);
+      return {site:m.get(382)[0], absent:m.get(386)[0].observed, isoform:parseSifts(doc,'P04637-2','P',segments).size, wrongChain:parseSifts(doc,'P04637','A',segments).size};
+    });
+    assert.equal(mappingChecks.site.labelResidue,4);assert.equal(mappingChecks.site.labelChain,'B');
+    assert.equal(mappingChecks.site.residueName,'ALY');assert.equal(mappingChecks.absent,false);
+    assert.equal(mappingChecks.isoform,0);assert.equal(mappingChecks.wrongChain,0);
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('[data-structure-panel]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert((await canvas.boundingBox()).width>=300);
+    await page.locator('[data-structure-panel]').screenshot({path:'/tmp/lysptm-structure-mobile.png'});
+    // A late response for a departed route must never recreate a viewer there.
+    await page.route('https://models.rcsb.org/4buz.bcif', async route => {await new Promise(r=>setTimeout(r,250));await route.fulfill({path:fixture('4buz.bcif'),headers:{'access-control-allow-origin':'*'}}).catch(()=>{});});
+    await page.locator('[data-load-structure]').click();
+    await page.evaluate(()=>{location.hash='#home';});
+    await page.getByRole('heading',{name:/Every site has/}).waitFor();
+    await page.waitForTimeout(500);assert.equal(await page.locator('[data-structure-viewer] canvas').count(),0);
+    assert.deepEqual(errors,[]);
+    console.log('PASS: real 4BUZ BCIF/SIFTS mapping of TP53 K382 (ALY), missing K386, AlphaFold dynamic URLs/pLDDT, isoforms, failures/recovery, lazy load, controls, PNG export, nonblank WebGL, desktop/mobile and route cancellation. Pixels:', pixels);
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,9 +1,11 @@
 import {readJSON, proteinRows, number, tokens, sourceTokens, trueFlag, matchesResponse, toTSV} from './data.js';
+import {structurePanel, mountStructure} from './structure.js';
 const main = document.querySelector('main');
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n).toLocaleString('en-US');
 const PAGE_SIZE = 25;
 let manifest, proteinIndex, studyIndex, proteinPromise, studyPromise, currentRows = [], currentColumns = [], activeView = '', generation = 0, controller;
+let disposeStructure;
 const routes = new Set(['home','states','perturbations','downloads','help']);
 const PTM_NAMES = {Kac:'Acetylation',Kub:'Ubiquitination',Ksumo:'SUMOylation',Ksucc:'Succinylation',Kme:'Methylation',Kcr:'Crotonylation',Kla:'Lactylation',Khib:'2-hydroxyisobutyrylation',Kmal:'Malonylation',Kbhb:'β-hydroxybutyrylation',ADPr:'ADP-ribosylation'};
 const FIELD_HELP = {
@@ -93,8 +95,13 @@ async function states(q,gen) {
   const p=index.find(p=>p[0]===q.protein);
   el.innerHTML=scopeHeader(q.protein,p?.[1]||'','states',q)+loading();
   const original=await proteinRows('states',q.protein);if(gen!==generation)return;
-  const rows=original.filter(r=>(!q.ptm||tokens(r[3]).includes(q.ptm))&&(!q.source||sourceTokens(r[7]).includes(q.source))&&(q.multi!=='1'||number(r[5])>1)&&(!q.position||number(r[2])===number(q.position))).sort((a,b)=>(number(a[2])??Infinity)-(number(b[2])??Infinity));
-  el.innerHTML=scopeHeader(q.protein,p?.[1]||'','states',q)+stateTrack(original,q.protein,q)+stateRecords(rows,q);
+  const matchingRows=()=>original.filter(r=>(!q.ptm||tokens(r[3]).includes(q.ptm))&&(!q.source||sourceTokens(r[7]).includes(q.source))&&(q.multi!=='1'||number(r[5])>1)&&(!q.position||number(r[2])===number(q.position))).sort((a,b)=>(number(a[2])??Infinity)-(number(b[2])??Infinity));
+  el.innerHTML=scopeHeader(q.protein,p?.[1]||'','states',q)+structurePanel(original,q.position)+stateTrack(original,q.protein,q)+`<div data-state-records>${stateRecords(matchingRows(),q)}</div>`;
+  const panel=el.querySelector('[data-structure-panel]');if(panel)disposeStructure=mountStructure(panel,q.protein,original,position=>{
+    q.position=String(position);q.page=undefined;
+    el.querySelector('[data-state-records]').innerHTML=stateRecords(matchingRows(),q);
+    main.querySelector('input[name="position"]').value=String(position);
+  });
 }
 function perturbationFilters(q,scoped) {
   return `<aside class="filter-panel"><h2>Find perturbation records</h2><form class="filters" data-query-form data-view="perturbations"><input type="hidden" name="mode" value="${e(q.mode||'studies')}">${q.mode==='proteins'?input('q','Protein / gene',q,'e.g. P04637 or TP53'):input('study','Study / condition',q,'e.g. PXD026010 or HDAC6','text','Search source project and comparison labels.')}${scoped||q.mode==='studies'?select('ptm','PTM class',sortedKeys(manifest.facets.response_ptms),q)+select('species','Species',sortedKeys(manifest.facets.species),q):''}${scoped?`${select('direction','Response direction',[['UP','UP'],['DOWN','DOWN']],q)}${select('tier','Source quality tier',sortedKeys(manifest.facets.tiers),q)}${select('hc','Source confidence',[['1','high_confidence = True']],q)}${input('effect','Minimum |log₂FC|',q,'e.g. 1','number')}${input('qvalue','Maximum source q-value',q,'e.g. 0.05','number','Missing / invalid q-values are excluded when a cutoff is set.')}${input('position','Residue position',q,'e.g. 382','number')}`:''}${q.protein?`<input type="hidden" name="protein" value="${e(q.protein)}">`:''}${q.ctx?`<input type="hidden" name="ctx" value="${e(q.ctx)}">`:''}<button class="button" type="submit">Apply filters →</button>${link('perturbations',{mode:q.mode||'studies'},'Reset search','reset')}</form><div class="filter-hint">${scoped?'Effects, q-values, quality tiers and confidence flags are source-reported. Inspect the original fields before comparing studies.':'Choose a protein or a source comparison to open full records and statistical filters. Global counts describe coverage, not independent samples.'}</div></aside>`;
@@ -165,6 +172,7 @@ function help() {
 }
 async function render() {
   const {view,q}=readRoute(),gen=++generation;
+  disposeStructure?.();disposeStructure=null;
   controller?.abort();controller=new AbortController();currentRows=[];currentColumns=[];
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   document.title=({home:'Lysine states & perturbation atlas',states:'PTM-state database',perturbations:'Perturbation atlas',downloads:'Data & citation',help:'Search & interpretation'}[view])+' · LysPTM-StateDB';

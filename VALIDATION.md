@@ -25,4 +25,14 @@ The response filter/export check opened PXD026010 / HDAC6_H651A_vs_WT and applie
 
 Run `python scripts/validate_data.py --source-dir /path/to/tsvs` for full deployed-data validation. Serve `docs/` locally, install development dependencies with `npm install`, then run `npm test` for browser checks (install Chromium with `npx playwright install chromium`). `BASE_URL` can target the deployed GitHub Pages site. Set `SCREENSHOTS=1` to also save visual checks under `/tmp/lysptm-*.png` (screenshot capture requires a working Chromium graphics backend).
 
+## Structure viewer, 29 November 2026
+
+The new structure feature was validated locally; this section does not claim it is already deployed to GitHub Pages. All prior search/filter/export browser tests continued to pass. The original data files were not regenerated.
+
+- Real 4BUZ BinaryCIF, PDBe chain mappings and residue-level SIFTS fixtures: P04637 K382 correctly maps to chain P / residue 382 (ALY), label chain B / label residue 4. K386 is explicitly unobserved. Wrong chains and isoform substitutions do not map.
+- AlphaFold's API-returned coordinate URL and version are used dynamically. The actual TP53 coordinate sequence is matched in full; all 20 reported StateDB positions map in this model. The selected site's pLDDT is labelled as structural confidence, separately from the PTM annotations.
+- Unit tests exercise fragment offsets, amino-acid and chain mismatches, missing/invalid coordinates, ambiguous correspondences, modified lysines, and insertion-code preservation.
+- Chromium/SwiftShader renders a nonblank structure canvas. Pixel checks, focus/reset/rotation controls, PNG export, lazy loading, failed-request recovery, route cancellation and source-table synchronization passed. Desktop 1440 × 1100 and mobile 390 × 844 screenshots were inspected; no document-level horizontal overflow was present.
+- Live-network browser checks loaded 4BUZ and its SIFTS/PDBe mappings directly from public services, and the API-selected AlphaFold version 6 PDB model for P04637. The AlphaFold model mapped all 20 reported sites and displayed K382 pLDDT 47.1. Separate fixed fixtures make the normal test suite independent of external network availability.
+
 These checks establish faithful data presentation and executable queries in the tested environment. They do not independently establish source-study statistical validity, causal PTM relationships, matched biological samples or sequence certification of every source coordinate. Other browsers and network conditions can differ.
