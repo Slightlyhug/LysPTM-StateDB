@@ -2,7 +2,7 @@
   "name": "lysptm-statedb-web",
   "private": true,
   "scripts": {
-    "test": "node tests/data.test.mjs && node tests/structure-mapping.test.mjs && node tests/browser.cjs && node tests/structure-browser.cjs"
+    "test": "node tests/data.test.mjs && node tests/human-data.test.mjs && node tests/structure-mapping.test.mjs && node tests/browser.cjs && node tests/human-browser.cjs && node tests/structure-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.58.2"

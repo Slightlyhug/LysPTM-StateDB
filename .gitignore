@@ -2,4 +2,5 @@ source-data/
 __pycache__/
 *.py[cod]
 node_modules/
+.cache/
 .DS_Store

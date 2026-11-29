@@ -9,6 +9,23 @@ This website provides browser-based searches of the published Zenodo V1.0 tables
 
 Search by UniProt accession or source gene label, inspect PTM states and cross-source attributions, explore perturbation records by protein or by project/comparison, filter source-reported effects and significance, and download filtered TSV results. Query URLs can be copied and shared. Model code, weights and the complete FASTA/PDB demo are available in [OmniK](https://github.com/Slightlyhug/OmniK).
 
+## Human predictions, function and PPI
+
+The additional `#human` layer contains the four supplied OmniK human hub tables, with ascending score cutoffs 0.5, 0.6, 0.7 and 0.8. These contain 404,399 / 349,816 / 317,535 / 290,795 lysine sites across 19,951 / 19,845 / 19,745 / 19,665 proteins. The supplied tables include sites with 3–8 called PTM classes. PTM conjunction and minimum multiplicity filters must match the same lysine, not different sites on a protein. Batch accession/gene searches, functional term searches, PPI coverage and ranking support candidate discovery.
+
+Protein pages connect original prediction scores and source fields to reviewed UniProt function summaries, subcellular location, GO BP/MF/CC with evidence/references, Reactome membership and the supplied 93,471 PPI edges among 1,928 proteins. GO/Reactome terms link back to matching human candidates. PPI neighborhoods support pan/zoom, node dragging and partner navigation; the table and exports contain every filtered neighbor, while the graph shows the top 20 by supplied score. Shared annotations are descriptive context, not enrichment statistics. Full original threshold/PPI files and filtered TSV exports are available.
+
+All functional joins use exact accessions. The annotation snapshot, UniProt release, source SHA-256 hashes and scientific interpretation policies are recorded in `docs/data/human/manifest.json`. This is a separate addition to the Zenodo V1.0 experimental tables; it does not change their counts or imply that the new files are part of that DOI. Missing annotations/PPI edges do not establish a biological negative. Predictions are not observed occupancy, and protein annotations do not assign lysine-specific effects or pathway activation.
+
+Rebuild and validate this layer separately, retaining the existing experimental `docs/data/` files:
+
+```bash
+python3 scripts/build_human.py --source-dir /path/to/LysPTM-StateDB --output rebuilt-human --cache .cache/human
+python3 scripts/validate_human.py --source-dir /path/to/LysPTM-StateDB --data rebuilt-human
+```
+
+Use a new output directory, then replace only `docs/data/human/` after validation. The builder downloads and caches reviewed human UniProt function summaries on its first run. Retain the cache and provenance JSON to reproduce the same UniProt snapshot. GO and Reactome source paths are under `clinical_functional_annotations_20261123/functional_enrichment/observed_state/annotations/`. Archived enrichment results are not reused for prediction cohorts.
+
 ## Run locally
 
 The published static site is in `docs/`. Serve it over HTTP (opening `index.html` as a local file will not work):
@@ -18,7 +35,7 @@ python -m http.server 8080 --directory docs
 # Open http://localhost:8080/
 ```
 
-Use a current browser supporting `DecompressionStream`. No login, backend database, private network access or model inference service is required. Compressed shards are loaded only for selected proteins or experimental comparisons. The complete public snapshot is approximately 440 MB; a search downloads a small index and the relevant shards, rather than all records.
+Use a current browser supporting `DecompressionStream`. No login, backend database, private network access or model inference service is required. Compressed shards are loaded only for selected proteins or experimental comparisons. The complete public snapshot is approximately 650 MB including human predictions and full downloads; a search downloads a small index and the relevant shards, rather than all records.
 
 ## Three-dimensional structure context
 
@@ -44,7 +61,7 @@ python scripts/build_data.py --source-dir /path/to/zenodo-tsvs --output rebuilt-
 
 The builder verifies exact byte sizes and MD5 hashes against the versioned Zenodo files before processing. Use a new output directory; existing releases are not overwritten. Replace `docs/data/` with the rebuilt directory after validation. Plan for about 12 GB of temporary disk space and sufficient free memory for one response shard. The generated manifest records counts, facets, columns, provenance and query conventions. Gzip timestamps are fixed for stable artifacts.
 
-Only `LysPTM-StateDB-all-resours.tsv` and `Perturbation_PTM_data.tsv` are used. Neither live database changes nor older internal analysis snapshots are silently added. Gene labels are available only where supplied by the StateDB table; a missing match does not establish absence of a protein or PTM.
+The experimental layer uses only `LysPTM-StateDB-all-resours.tsv` and `Perturbation_PTM_data.tsv`. Neither live database changes nor older internal analysis statistics are silently added. Gene labels in this layer are available only where supplied by the StateDB table; a missing match does not establish absence of a protein or PTM. Rebuild the separate human layer as described above after replacing experimental data.
 
 ## Validation
 
@@ -60,4 +77,4 @@ For manuscript data availability, cite the website for interactive access and th
 
 State overlap across sources does not demonstrate simultaneous occupancy, competition or causal crosstalk. Perturbation effects, quality tiers, significance flags and coordinate labels are source-reported, not newly certified here. No absent record is treated as a negative observation. No new inferential p-values or model predictions are generated by this website.
 
-Website code: [MIT](LICENSE). Public data and generated query shards: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with attribution to the [Zenodo V1.0 archive](https://doi.org/10.5281/zenodo.24533479). Upstream database attributions are retained in source fields. See [DATA_LICENSE.md](DATA_LICENSE.md).
+Website code: [MIT](LICENSE). Experimental data and their query shards: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with attribution to the [Zenodo V1.0 archive](https://doi.org/10.5281/zenodo.24533479). The additional human layer retains its separate source attributions and terms in [DATA_LICENSE.md](DATA_LICENSE.md). Upstream database attributions are retained in source fields.

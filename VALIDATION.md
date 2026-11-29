@@ -1,5 +1,17 @@
 # Public atlas validation
 
+## Human prediction, function and interaction layer, 30 November 2026
+
+The separate human layer was validated against the supplied local files using `scripts/validate_human.py`. All 27 original field strings in every prediction row match their sources: 404,399 rows at 0.5; 349,816 at 0.6; 317,535 at 0.7; and 290,795 at 0.8. All source SHA-256 hashes match the manifest, and decompressing each full download reproduces the original file hash. The higher-cutoff coordinate sets are nested.
+
+Every prediction shard's accession, count, maximum multiplicity and distinct per-site PTM masks match its index. All 93,471 PPI source edges and 186,942 directed adjacency entries match the supplied scores exactly. All 287,410 protein–GO associations, evidence/reference sets and 46,639 protein–Reactome associations match the supplied annotation sources. Every term's reverse membership index matches the protein annotation shards. No archived enrichment statistics are transferred.
+
+Focused unit tests distinguish PTMs at the same lysine from PTMs spread across different sites. Browser tests cover all four cutoffs, direct page entry, TP53 search/profile, source-score dialog, same-site PTM/minimum-count filters and all-column TSV exports. Functional checks include GO evidence, Reactome filtering, reference exports and term-to-protein navigation. Network checks include GAPDH's 777 neighbors, score/hub/shared-Reactome filters, full partner export, a nonblank canvas, zoom/reset and node navigation. Missing PPI coverage, unknown accessions, empty searches and failed-request/retry behavior are exercised.
+
+Desktop 1440 × 1080 and mobile 390 × 844 views were checked for document overflow and screenshots inspected. Annotation tables retain sensible column widths and scroll within their container; long reference lists and function summaries expand on demand. Existing experimental data and structure-viewer regression tests also passed. The original experimental data were not rebuilt or altered.
+
+This validation establishes presentation/data fidelity within the tested snapshots. It does not validate model accuracy, source PPI score semantics, pathway activation or site-specific functional consequences.
+
 Validated locally on 28 November 2026. Input files match Zenodo V1.0, DOI https://doi.org/10.5281/zenodo.24533479 .
 
 The full browser suite also passed against the deployed public site, https://slightlyhug.github.io/LysPTM-StateDB/, on 28 November 2026. It covered the same desktop/mobile searches, source dialogs, numeric filters, complete TSV exports, copied URLs, empty results, and simulated failure/retry behavior. GitHub Pages reported a successful build of website commit `a98f6c50b82ae661a31a7f00cb2987a7ec0bab42`; the public HTML and data manifest were independently retrieved over HTTPS. The public manifest matches the checked source counts and lists the four independently indexed source database names.
