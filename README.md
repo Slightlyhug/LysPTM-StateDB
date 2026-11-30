@@ -37,6 +37,10 @@ python -m http.server 8080 --directory docs
 
 Use a current browser supporting `DecompressionStream`. No login, backend database, private network access or model inference service is required. Compressed shards are loaded only for selected proteins or experimental comparisons. The complete public snapshot is approximately 650 MB including human predictions and full downloads; a search downloads a small index and the relevant shards, rather than all records.
 
+## Usage statistics
+
+The strip below the header reports website views and Zenodo V1.0 archive views, downloads and unique downloads. Website views use the Busuanzi counter, keyed to this project's GitHub Pages URL and counted from the introduction of the strip; navigation between atlas views counts as a view. Zenodo figures come from the public record API and cover the whole V1.0 archive, including model weights and files not used by the website, not only the two experimental tables. Zenodo's unique download metric follows its own deduplication and does not identify people. Statistics are informational only: failures leave the atlas and downloads usable, and local previews show `Preview` instead of contacting the counter. Busuanzi is a third-party service, so visitors' browsers contact it and send this page's URL.
+
 ## Three-dimensional structure context
 
 Each PTM-state protein page includes a **Load 3D structure** action. For example, open `#states?protein=P04637&position=382&structure=4buz&chain=P` and load the structure. The selector lists experimental PDB entries/chains and available AlphaFold predictions for the exact accession. Reported sites are amber; the selected site is magenta. Select a site or click its atoms to update the record table and shareable URL. Focus, reset, rotation and PNG export are available on desktop and mobile.
