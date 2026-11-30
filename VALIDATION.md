@@ -6,6 +6,8 @@ The strip below the header reports website views and Zenodo V1.0 archive views, 
 
 A deterministic Playwright check loads the site under the production URL, mocks the Busuanzi JSONP response and Zenodo statistics, and verifies the rendered numbers, the JSONP callback shape, refresh after internal navigation, and the disabled `Preview` state on local previews. Mocking keeps the public counters unchanged. Chromium executed the live Busuanzi JSONP response and delivered its callback payload from a browser test origin; the live Zenodo API response contained all four statistic fields. The complete existing browser suite passed with the strip loaded, with no uncaught or console errors and no document-level horizontal overflow at 390 × 844. The original data files were not regenerated.
 
+The feature was deployed in commit `f6eb4baff346afe2d7f7e957d018f98349705f16`; GitHub Pages reported a successful build. The deployed page loaded in Chromium displayed numeric Busuanzi website views and the three Zenodo V1.0 figures, with no console errors or document-level overflow at 1440 × 1080.
+
 ## Human prediction, function and interaction layer, 30 November 2026
 
 The separate human layer was validated against the supplied local files using `scripts/validate_human.py`. All 27 original field strings in every prediction row match their sources: 404,399 rows at 0.5; 349,816 at 0.6; 317,535 at 0.7; and 290,795 at 0.8. All source SHA-256 hashes match the manifest, and decompressing each full download reproduces the original file hash. The higher-cutoff coordinate sets are nested.
