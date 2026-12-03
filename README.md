@@ -2,8 +2,9 @@
 
 Public web atlas for lysine modification states and perturbation responses.
 
-**Website: https://slightlyhug.github.io/LysPTM-StateDB/**  
-**Data DOI: https://doi.org/10.5281/zenodo.24533479**
+- **Website:** https://slightlyhug.github.io/LysPTM-StateDB/
+- **OmniK preprint DOI:** [10.64898/2026.12.02.770747](https://doi.org/10.64898/2026.12.02.770747)
+- **Data DOI:** https://doi.org/10.5281/zenodo.24533479
 
 This website provides browser-based searches of the published Zenodo V1.0 tables. It includes all 1,039,044 StateDB source rows and all 2,363,865 perturbation source rows, preserving every original field string and duplicate source row. It is independent of the internal workbench server.
 
@@ -75,7 +76,7 @@ The experimental layer uses only `LysPTM-StateDB-all-resours.tsv` and `Perturbat
 
 GitHub Pages serves `main:/docs` at the website address above, with HTTPS. All runtime URLs are relative, so project-site hosting works without the internal IP. To update, rebuild and validate the snapshot, commit the intended changes, push `main`, and check the Pages build and public URL. Keep the DOI, source manifest and field interpretation synchronized with any new release. Do not replace published counts with counts from a different analysis layer.
 
-For manuscript data availability, cite the website for interactive access and the version DOI for the underlying archive. See the website's **Data & citation** page for suggested wording and BibTeX. No manuscript DOI is claimed.
+If you use LysPTM-StateDB in your research, cite the [OmniK bioRxiv preprint](https://doi.org/10.64898/2026.12.02.770747). For data availability, link to the website for interactive access and cite the version DOI for the underlying archive. See [Data & citation](https://slightlyhug.github.io/LysPTM-StateDB/#downloads) for suggested wording and separate BibTeX entries for the preprint and the archive.
 
 ## Interpretation and license
 
