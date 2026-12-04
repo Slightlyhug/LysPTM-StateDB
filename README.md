@@ -27,23 +27,6 @@ python3 scripts/validate_human.py --source-dir /path/to/LysPTM-StateDB --data re
 
 Use a new output directory, then replace only `docs/data/human/` after validation. The builder downloads and caches reviewed human UniProt function summaries on its first run. Retain the cache and provenance JSON to reproduce the same UniProt snapshot. GO and Reactome source paths are under `clinical_functional_annotations_20261123/functional_enrichment/observed_state/annotations/`. Archived enrichment results are not reused for prediction cohorts.
 
-## Perturbation kinase association layer
-
-The additional `#kinases` layer is a **derived reconstruction**, separate from the two Zenodo V1.0 experimental tables; it does not change their counts. The perturbation data contain no Ser/Thr/Tyr phosphorylation, so classical KSEA is unavailable and kinase "activity" is redefined as the **strength of the association between a kinase and the lysine modifications observed under a perturbation**.
-
-It contains 26,582 kinase×background atlas nodes across 113 backgrounds, 575 catalogue kinases, 165,822 per-comparison activity records across 584 comparisons, and 284 curated HIGH-plus-orthogonal nodes. Confidence levels (HIGH / MEDIUM / LOW) are a hierarchical reconstruction (M1–M6); `confidence_v3` additionally folds orthogonal cell-line kinome evidence at weight 0.5 and applies only to nodes with a matched cell line. `combined_q_bh`, `fisher_p` and the activity `status` are source-reported by the kinase pipeline; the website performs no new p-value or FDR certification.
-
-The layer exposes two query routes: **By kinase** (catalogue → atlas nodes, activity records and curated nodes) and **By study & condition** (comparison directory → its kinase activity records). Both routes, plus an in-layer sources/downloads view, are indexed separately from the perturbation-atlas comparison names. Orthogonal fields describe a cell-line kinome Cscore baseline; orthogonal support is not asserted to raise the reconstructed confidence level. Source SHA-256 hashes and scientific interpretation policies are recorded in `docs/data/kinase/manifest.json`.
-
-Rebuild and validate this layer separately, retaining the existing experimental and human `docs/data/` files:
-
-```bash
-python3 scripts/build_kinase.py --v1-dir /path/to/kinase_lysptm_atlas_20261204_v1/outputs --ortho-dir /path/to/kinase_lysptm_atlas_orthogonal_20261204_v1/outputs --output rebuilt-kinase
-python3 scripts/validate_kinase.py --v1-dir /path/to/kinase_lysptm_atlas_20261204_v1/outputs --ortho-dir /path/to/kinase_lysptm_atlas_orthogonal_20261204_v1/outputs --data rebuilt-kinase
-```
-
-Use a new output directory, then replace only `docs/data/kinase/` after validation. The builder refuses to write into a non-empty output path.
-
 ## Run locally
 
 The published static site is in `docs/`. Serve it over HTTP (opening `index.html` as a local file will not work):
@@ -53,7 +36,7 @@ python -m http.server 8080 --directory docs
 # Open http://localhost:8080/
 ```
 
-Use a current browser supporting `DecompressionStream`. No login, backend database, private network access or model inference service is required. Compressed shards are loaded only for selected proteins, kinases or experimental comparisons. The complete public snapshot is approximately 690 MB including human predictions, the kinase layer and full downloads; a search downloads a small index and the relevant shards, rather than all records.
+Use a current browser supporting `DecompressionStream`. No login, backend database, private network access or model inference service is required. Compressed shards are loaded only for selected proteins or experimental comparisons. The complete public snapshot is approximately 650 MB including human predictions and full downloads; a search downloads a small index and the relevant shards, rather than all records.
 
 ## Usage statistics
 
@@ -83,11 +66,11 @@ python scripts/build_data.py --source-dir /path/to/zenodo-tsvs --output rebuilt-
 
 The builder verifies exact byte sizes and MD5 hashes against the versioned Zenodo files before processing. Use a new output directory; existing releases are not overwritten. Replace `docs/data/` with the rebuilt directory after validation. Plan for about 12 GB of temporary disk space and sufficient free memory for one response shard. The generated manifest records counts, facets, columns, provenance and query conventions. Gzip timestamps are fixed for stable artifacts.
 
-The experimental layer uses only `LysPTM-StateDB-all-resours.tsv` and `Perturbation_PTM_data.tsv`. Neither live database changes nor older internal analysis statistics are silently added. Gene labels in this layer are available only where supplied by the StateDB table; a missing match does not establish absence of a protein or PTM. Rebuild the separate human and kinase layers as described above after replacing experimental data.
+The experimental layer uses only `LysPTM-StateDB-all-resours.tsv` and `Perturbation_PTM_data.tsv`. Neither live database changes nor older internal analysis statistics are silently added. Gene labels in this layer are available only where supplied by the StateDB table; a missing match does not establish absence of a protein or PTM. Rebuild the separate human layer as described above after replacing experimental data.
 
 ## Validation
 
-`python scripts/validate_data.py --source-dir /path/to/zenodo-tsvs` verifies all deployed shard counts against the sources and checks sampled complete rows through both protein and study routes. `python3 scripts/validate_human.py` and `python3 scripts/validate_kinase.py` independently verify their layers against the supplied source tables, checking every deployed field and SHA-256 provenance. Browser tests cover search, filters, empty states, source-record dialogs, shared links, export, mobile layout and data failures. With a local server on port 8080, run `BASE_URL=http://127.0.0.1:8080/ npm test` after installing the development dependencies and Playwright Chromium. The structure tests use fixed public-source fixtures, not live API availability, and require a working WebGL backend (software SwiftShader is enabled in the test). See [VALIDATION.md](VALIDATION.md) for the tested release.
+`python scripts/validate_data.py --source-dir /path/to/zenodo-tsvs` verifies all deployed shard counts against the sources and checks sampled complete rows through both protein and study routes. Browser tests cover search, filters, empty states, source-record dialogs, shared links, export, mobile layout and data failures. With a local server on port 8080, run `BASE_URL=http://127.0.0.1:8080/ npm test` after installing the development dependencies and Playwright Chromium. The structure tests use fixed public-source fixtures, not live API availability, and require a working WebGL backend (software SwiftShader is enabled in the test). See [VALIDATION.md](VALIDATION.md) for the tested release.
 
 ## Publication and maintenance
 
@@ -97,6 +80,6 @@ If you use LysPTM-StateDB in your research, cite the [OmniK bioRxiv preprint](ht
 
 ## Interpretation and license
 
-State overlap across sources does not demonstrate simultaneous occupancy, competition or causal crosstalk. Perturbation effects, quality tiers, significance flags and coordinate labels are source-reported, not newly certified here. No absent record is treated as a negative observation. No new inferential p-values or model predictions are generated by this website. In the kinase layer, "activity" is a derived kinase–lysine-PTM association strength, combined statistics are source-reported, and orthogonal support is not asserted to raise the reconstructed confidence level.
+State overlap across sources does not demonstrate simultaneous occupancy, competition or causal crosstalk. Perturbation effects, quality tiers, significance flags and coordinate labels are source-reported, not newly certified here. No absent record is treated as a negative observation. No new inferential p-values or model predictions are generated by this website.
 
-Website code: [MIT](LICENSE). Experimental data and their query shards: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with attribution to the [Zenodo V1.0 archive](https://doi.org/10.5281/zenodo.24533479). The additional human layer retains its separate source attributions and terms in [DATA_LICENSE.md](DATA_LICENSE.md). The additional kinase layer retains its own source tables and policy in `docs/data/kinase/manifest.json`. Upstream database attributions are retained in source fields.
+Website code: [MIT](LICENSE). Experimental data and their query shards: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with attribution to the [Zenodo V1.0 archive](https://doi.org/10.5281/zenodo.24533479). The additional human layer retains its separate source attributions and terms in [DATA_LICENSE.md](DATA_LICENSE.md). Upstream database attributions are retained in source fields.
